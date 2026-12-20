@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatatKilat — Kas & Pengeluaran Harian</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    form { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    input[type="text"], input[type="search"] {
+      flex: 1 1 250px;
+      background: var(--card-2);
+      color: var(--text);
+    }
+    select { background: var(--card-2); color: var(--text); }
+    button {
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 500;
+    }
+    button.danger {
+      background: transparent;
+      color: #fca5a5;
+      border: 1px solid #7f1d1d;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat .label { color: var(--muted); font-size: 0.8rem; }
+    .stat .val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+    .pos { color: #86efac; }
+    .neg { color: #fca5a5; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+    .bar-track { height: 9px; background: var(--card-2); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent-2); }
+    .bar-fill.inc { background: var(--accent); }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .tx-list { display: flex; flex-direction: column; gap: 8px; }
+    .tx {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .tx-title { font-weight: 600; }
+    .tx-meta { color: var(--muted); font-size: 0.8rem; }
+    .tx-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .badge.income { color: #86efac; border-color: #166534; background: #052e16; }
+    .badge.expense { color: #fca5a5; border-color: #7f1d1d; background: #2a0a0a; }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      display: none;
+      gap: 10px;
+      align-items: center;
+      z-index: 50;
+    }
+    .toast.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>CatatKilat</h1>
+    <div class="sub">Pemasukan & pengeluaran sekali perintah • Saldo otomatis dihitung</div>
+
+    <div class="card">
+      <form id="cmdForm">
+        <select id="modeSelect" title="Mode pencatatan">
+          <option value="auto">Auto</option>
+          <option value="expense">Pengeluaran (-)</option>
+          <option value="income">Pemasukan (+)</option>
+        </select>
+        <input id="cmdInput" type="text" placeholder="Contoh: gaji 4.5jt, dividen saham 300rb, nasi padang 18rb" required />
+        <button type="submit">Catat</button>
+      </form>
+      <div class="chips" id="samples"></div>
+    </div>
+
+    <div class="card stats">
+      <div class="stat"><div class="label">Saldo Saat Ini</div><div class="val" id="sumBalance">Rp0</div></div>
+      <div class="stat"><div class="label">Pemasukan (Bulan Ini)</div><div class="val pos" id="sumIncomeMonth">Rp0</div></div>
+      <div class="stat"><div class="label">Pengeluaran (Bulan Ini)</div><div class="val neg" id="sumExpenseMonth">Rp0</div></div>
+      <div class="stat"><div class="label">Pengeluaran (Hari Ini)</div><div class="val neg" id="sumExpenseToday">Rp0</div></div>
+    </div>
+
+    <div class="card">
+      <div class="tx-meta" style="margin-bottom:8px;">Distribusi Pengeluaran (Bulan Ini)</div>
+      <div id="expenseChart"></div>
+      <div class="tx-meta" style="margin:14px 0 8px;">Sumber Pemasukan (Bulan Ini)</div>
+      <div id="incomeChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="Cari catatan..." />
+        <select id="typeFilter">
+          <option value="ALL">Semua Tipe</option>
+          <option value="expense">Pengeluaran</option>
+          <option value="income">Pemasukan</option>
+        </select>
+        <select id="catFilter"></select>
+        <button type="button" class="secondary" id="btnExportJson">Ekspor JSON</button>
+        <button type="button" class="secondary" id="btnExportCsv">Ekspor CSV</button>
+        <label class="secondary" style="padding:10px 12px;border-radius:10px;cursor:pointer;">
+          Impor JSON <input type="file" id="importJson" accept="application/json" hidden />
+        </label>
+      </div>
+      <div id="txList" class="tx-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">
+    <span id="toastText"></span>
+    <button type="button" class="secondary" id="btnUndo" style="padding:5px 9px;">Undo</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "catatkilat_v3";
+    const LEGACY_KEY = "catatkilat_v2";
+
+    const EXPENSE_CATS = [
+      "Makanan & Minuman",
+      "Transportasi",
+      "Tagihan & Pulsa",
+      "Belanja & Kebutuhan",
+      "Kesehatan",
+      "Hiburan",
+      "Lainnya"
+    ];
+    const INCOME_CATS = [
+      "Gaji & Upah",
+      "Investasi & Dividen",
+      "Bonus & Freelance",
+      "Penjualan / Usaha",
+      "Pemasukan Lain"
+    ];
+
+    const INCOME_RULES = [
+      ["Gaji & Upah", /gaji|salary|upah|honor|thr/i],
+      ["Investasi & Dividen", /dividen|kupon|reksa|saham|obligasi|deposito|bunga|profit|cuan|investasi|trading/i],
+      ["Bonus & Freelance", /bonus|komisi|freelance|proyek|lembur|cashback/i],
+      ["Penjualan / Usaha", /jual|penjualan|omzet|order|toko|reseller/i]
+    ];
+
+    const EXPENSE_RULES = [
+      ["Makanan & Minuman", /kopi|nasi|makan|bakso|soto|ayam|minum|jajan|teh|sarapan|siang|malam|warteg|geprek|mi|mie/i],
+      ["Transportasi", /bensin|pertalite|pertamax|solar|gojek|grab|parkir|tol|kereta|bus|ojek|ongkir/i],
+      ["Tagihan & Pulsa", /listrik|pln|air|pdam|wifi|kuota|pulsa|token|paket data|bpjs|kos|kontrakan/i],
+      ["Belanja & Kebutuhan", /sabun|shampo|indomaret|alfamart|belanja|rumah|laundry|tisu|detergen/i],
+      ["Kesehatan", /apotek|obat|klinik|dokter|vitamin|masker/i],
+      ["Hiburan", /bioskop|game|topup|nonton|spotify|netflix|tiket/i]
+    ];
+
+    function loadInitial() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch {}
+      }
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        try {
+          const parsed = JSON.parse(legacy);
+          if (Array.isArray(parsed)) {
+            return parsed.map(i => ({ ...i, type: "expense" }));
+          }
+        } catch {}
+      }
+      return [];
+    }
+
+    let items = loadInitial();
+    let lastDeleted = null;
+    let toastTimer = null;
+
+    const fmtRp = (n) => {
+      const num = Number(n || 0);
+      const sign = num < 0 ? "-" : "";
+      return sign + "Rp" + Math.abs(num).toLocaleString("id-ID");
+    };
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const monthStr = () => new Date().toISOString().slice(0, 7);
+
+    function parseCommand(raw, mode) {
+      const text = raw.trim();
+      const match = text.match(/(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta)?/i);
+      let amount = 0;
+      if (match) {
+        amount = parseFloat(match[1].replace(",", "."));
+        const unit = (match[2] || "").toLowerCase();
+        if (["rb", "ribu", "k"].includes(unit)) amount *= 1000;
+        if (["jt", "juta"].includes(unit)) amount *= 1000000;
+      }
+
+      let type = mode;
+      if (mode === "auto") {
+        const isIncome = INCOME_RULES.some(([, re]) => re.test(text)) || /\b(masuk|terima|dapat)\b/i.test(text);
+        type = isIncome ? "income" : "expense";
+      }
+
+      let category;
+      if (type === "income") {
+        const found = INCOME_RULES.find(([, re]) => re.test(text));
+        category = found ? found[0] : "Pemasukan Lain";
+      } else {
+        const found = EXPENSE_RULES.find(([, re]) => re.test(text));
+        category = found ? found[0] : "Lainnya";
+      }
+
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        text,
+        amount: Math.round(amount),
+        type,
+        category,
+        date: todayStr()
+      };
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function showToast(msg, canUndo = false) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      document.getElementById("btnUndo").style.display = canUndo ? "inline-block" : "none";
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 4500);
+    }
+
+    function renderFilters() {
+      const sel = document.getElementById("catFilter");
+      const current = sel.value || "ALL";
+      const allCats = [...new Set([...EXPENSE_CATS, ...INCOME_CATS])];
+      sel.innerHTML = `<option value="ALL">Semua Kategori</option>` +
+        allCats.map(c => `<option value="${c}">${c}</option>`).join("");
+      sel.value = allCats.includes(current) ? current : "ALL";
+    }
+
+    function renderBars(elId, list, total, isIncome) {
+      const el = document.getElementById(elId);
+      if (!list.length) {
+        el.innerHTML = `<div class="tx-meta">Belum ada data di bulan ini.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(({ cat, val }) => {
+        const pct = total ? Math.round((val / total) * 100) : 0;
+        return `
+          <div class="bar-row">
+            <div class="bar-meta"><span>${cat}</span><span>${fmtRp(val)} (${pct}%)</span></div>
+            <div class="bar-track"><div class="bar-fill ${isIncome ? "inc" : ""}" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderStatsAndChart() {
+      const t = todayStr();
+      const m = monthStr();
+
+      const totalIncome = items.filter(i => i.type === "income").reduce((a, b) => a + b.amount, 0);
+      const totalExpense = items.filter(i => i.type !== "income").reduce((a, b) => a + b.amount, 0);
+      const balance = totalIncome - totalExpense;
+
+      const monthItems = items.filter(i => (i.date || "").startsWith(m));
+      const monthIncomeItems = monthItems.filter(i => i.type === "income");
+      const monthExpenseItems = monthItems.filter(i => i.type !== "income");
+
+      const sumIncomeMonth = monthIncomeItems.reduce((a, b) => a + b.amount, 0);
+      const sumExpenseMonth = monthExpenseItems.reduce((a, b) => a + b.amount, 0);
+      const sumExpenseToday = items.filter(i => i.date === t && i.type !== "income").reduce((a, b) => a + b.amount, 0);
+
+      const balEl = document.getElementById("sumBalance");
+      balEl.textContent = fmtRp(balance);
+      balEl.className = "val " + (balance >= 0 ? "pos" : "neg");
+
+      document.getElementById("sumIncomeMonth").textContent = fmtRp(sumIncomeMonth);
+      document.getElementById("sumExpenseMonth").textContent = fmtRp(sumExpenseMonth);
+      document.getElementById("sumExpenseToday").textContent = fmtRp(sumExpenseToday);
+
+      const expTotals = EXPENSE_CATS.map(cat => ({
+        cat,
+        val: monthExpenseItems.filter(i => i.category === cat).reduce((a, b) => a + b.amount, 0)
+      })).filter(x => x.val > 0).sort((a, b) => b.val - a.val);
+
+      const incTotals = INCOME_CATS.map(cat => ({
+        cat,
+        val: monthIncomeItems.filter(i => i.category === cat).reduce((a, b) => a + b.amount, 0)
+      })).filter(x => x.val > 0).sort((a, b) => b.val - a.val);
+
+      renderBars("expenseChart", expTotals, sumExpenseMonth, false);
+      renderBars("incomeChart", incTotals, sumIncomeMonth, true);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function renderList() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const tFilter = document.getElementById("typeFilter").value;
+      const cat = document.getElementById("catFilter").value;
+
+      const filtered = items.filter(i => {
+        const iType = i.type === "income" ? "income" : "expense";
+        const matchText = !q || i.text.toLowerCase().includes(q) || i.category.toLowerCase().includes(q);
+        const matchType = tFilter === "ALL" || iType === tFilter;
+        const matchCat = cat === "ALL" || i.category === cat;
+        return matchText && matchType && matchCat;
+      });
+
+      const list = document.getElementById("txList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="tx-meta">Tidak ada catatan yang cocok.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const isInc = item.type === "income";
+        const cats = isInc ? INCOME_CATS : EXPENSE_CATS;
+        const options = cats.includes(item.category) ? cats : [item.category, ...cats];
+        return `
+          <div class="tx">
+            <div>
+              <div class="tx-title">${escapeHtml(item.text)}</div>
+              <div class="tx-meta">${item.date}</div>
+            </div>
+            <div class="tx-right">
+              <span class="badge ${isInc ? "income" : "expense"}">${isInc ? "Pemasukan" : "Pengeluaran"}</span>
+              <select onchange="changeCategory('${item.id}', this.value)">
+                ${options.map(c => `<option value="${c}" ${c === item.category ? "selected" : ""}>${c}</option>`).join("")}
+              </select>
+              <span class="${isInc ? "pos" : "neg"}" style="font-weight:700;">${isInc ? "+" : "-"}${fmtRp(item.amount)}</span>
+              <button type="button" class="danger" onclick="removeItem('${item.id}')">Hapus</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    window.changeCategory = (id, newCat) => {
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+      target.category = newCat;
+      save();
+      renderStatsAndChart();
+      showToast("Kategori diperbarui");
+    };
+
+    window.removeItem = (id) => {
+      const idx = items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      lastDeleted = { item: items[idx], idx };
+      items.splice(idx, 1);
+      save();
+      renderAll();
+      showToast("Catatan dihapus", true);
+    };
+
+    function renderAll() {
+      renderFilters();
+      renderStatsAndChart();
+      renderList();
+    }
+
+    document.getElementById("cmdForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("cmdInput");
+      const mode = document.getElementById("modeSelect").value;
+      if (!input.value.trim()) return;
+      const entry = parseCommand(input.value, mode);
+      items.unshift(entry);
+      input.value = "";
+      save();
+      renderAll();
+      showToast(entry.type === "income" ? "Pemasukan dicatat, saldo bertambah" : "Pengeluaran dicatat, saldo berkurang");
+    });
+
+    document.getElementById("btnUndo").addEventListener("click", () => {
+      if (!lastDeleted) return;
+      items.splice(lastDeleted.idx, 0, lastDeleted.item);
+      lastDeleted = null;
+      save();
+      renderAll();
+      document.getElementById("toast").classList.remove("show");
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderList);
+    document.getElementById("typeFilter").addEventListener("change", renderList);
+    document.getElementById("catFilter").addEventListener("change", renderList);
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+      downloadBlob(blob, `catatkilat-${todayStr()}.json`);
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      const header = "tanggal,tipe,kategori,catatan,nominal";
+      const rows = items.map(i => [
+        i.date,
+        i.type === "income" ? "pemasukan" : "pengeluaran",
+        i.category,
+        `"${String(i.text).replace(/"/g, '""')}"`,
+        i.type === "income" ? i.amount : -Math.abs(i.amount)
+      ].join(","));
+      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      downloadBlob(blob, `catatkilat-${todayStr()}.csv`);
+    });
+
+    document.getElementById("importJson").addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed)) throw new Error();
+        items = parsed.map(i => ({ ...i, type: i.type === "income" ? "income" : "expense" }));
+        save();
+        renderAll();
+        showToast("Impor JSON berhasil");
+      } catch {
+        showToast("Format JSON tidak valid");
+      }
+      e.target.value = "";
+    });
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    const sampleCmds = [
+      "gaji 4.5jt",
+      "dividen saham 250rb",
+      "kopi susu 18rb",
+      "bensin 20k"
+    ];
+    document.getElementById("samples").innerHTML = sampleCmds.map(s =>
+      `<button type="button" class="chip" onclick="fillSample('${s}')">${s}</button>`
+    ).join("");
+    window.fillSample = (s) => {
+      const inp = document.getElementById("cmdInput");
+      inp.value = s;
+      inp.focus();
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
