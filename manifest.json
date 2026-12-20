@@ -1,0 +1,18 @@
+{
+  "name": "CatatKilat",
+  "short_name": "CatatKilat",
+  "description": "Pencatatan kas, pos terpisah, dan pengeluaran harian sekali perintah",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f172a'/%3E%3Cpath d='M108 26L44 108h44l-4 58 64-82h-44l4-58z' fill='%2322c55e'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
