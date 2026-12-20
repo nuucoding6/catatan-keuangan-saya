@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CatatKilat — Kas & Pengeluaran Harian</title>
+  <title>CatatKilat — Kas, Pos & Pengeluaran Harian</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,6 +13,7 @@
       --muted: #94a3b8;
       --accent: #22c55e;
       --accent-2: #38bdf8;
+      --warn: #f59e0b;
       --danger: #ef4444;
       --border: #334155;
     }
@@ -24,9 +25,9 @@
       color: var(--text);
       padding: 16px;
     }
-    .wrap { max-width: 900px; margin: 0 auto; }
+    .wrap { max-width: 960px; margin: 0 auto; }
     h1 { margin: 0 0 4px; font-size: 1.5rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -34,18 +35,19 @@
       padding: 14px;
       margin-bottom: 14px;
     }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; }
     form { display: flex; gap: 8px; flex-wrap: wrap; }
     input, select, button {
       border-radius: 10px;
       border: 1px solid var(--border);
       padding: 10px 12px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
     input[type="text"], input[type="search"], input[type="number"], input[type="date"] {
       background: var(--card-2);
       color: var(--text);
     }
-    input[type="text"], input[type="search"] { flex: 1 1 250px; }
+    input[type="text"], input[type="search"] { flex: 1 1 220px; }
     select { background: var(--card-2); color: var(--text); }
     button {
       background: var(--accent);
@@ -74,7 +76,7 @@
       padding: 6px 10px;
       font-size: 0.82rem;
     }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
     .chip {
       font-size: 0.8rem;
       padding: 5px 10px;
@@ -86,7 +88,7 @@
     }
     .stats {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 10px;
     }
     .stat {
@@ -95,15 +97,32 @@
       border-radius: 12px;
       padding: 12px;
     }
-    .stat .label { color: var(--muted); font-size: 0.8rem; }
-    .stat .val { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+    .stat .label { color: var(--muted); font-size: 0.78rem; }
+    .stat .val { font-size: 1.12rem; font-weight: 700; margin-top: 4px; }
     .pos { color: #86efac; }
     .neg { color: #fca5a5; }
+    .warn-txt { color: #fcd34d; }
+    .alert-box {
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      display: none;
+      font-size: 0.9rem;
+    }
+    .alert-box.warn { display: block; border-color: #b45309; background: #2b1a04; color: #fde68a; }
+    .alert-box.over { display: block; border-color: #b91c1c; background: #2d0b0b; color: #fecaca; }
+    .alert-box.info { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-color: #0369a1; background: #082f49; color: #bae6fd; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .budget-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: end; }
     .bar-row { margin-bottom: 10px; }
-    .bar-meta { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; gap: 8px; }
     .bar-track { height: 9px; background: var(--card-2); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--accent-2); }
     .bar-fill.inc { background: var(--accent); }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-fill.over { background: var(--danger); }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
     .tx-list { display: flex; flex-direction: column; gap: 8px; }
     .tx {
@@ -121,13 +140,14 @@
     .tx-meta { color: var(--muted); font-size: 0.8rem; }
     .tx-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       padding: 3px 8px;
       border-radius: 999px;
       border: 1px solid var(--border);
     }
     .badge.income { color: #86efac; border-color: #166534; background: #052e16; }
     .badge.expense { color: #fca5a5; border-color: #7f1d1d; background: #2a0a0a; }
+    .badge.transfer { color: #7dd3fc; border-color: #0369a1; background: #082f49; }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -148,7 +168,7 @@
       padding: 16px;
     }
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-    .field label { font-size: 0.82rem; color: var(--muted); }
+    .field label { font-size: 0.8rem; color: var(--muted); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .toast {
       position: fixed;
@@ -163,40 +183,112 @@
       gap: 10px;
       align-items: center;
       z-index: 50;
+      max-width: calc(100vw - 32px);
     }
+    .toast.alert { border-color: var(--danger); }
     .toast.show { display: flex; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>CatatKilat</h1>
-    <div class="sub">Pemasukan & pengeluaran sekali perintah • Edit manual & saldo otomatis</div>
+    <div class="sub">Kas, pos terpisah, transfer, berulang, batas kategori, rekap & backup JSON</div>
+
+    <div id="backupBanner" class="alert-box info">
+      <span id="backupText">Pengingat backup: belum ada ekspor JSON terbaru.</span>
+      <button type="button" class="secondary" id="btnBannerExport">Backup JSON Sekarang</button>
+    </div>
+    <div id="foodAlert" class="alert-box" role="alert"></div>
 
     <div class="card">
       <form id="cmdForm">
-        <select id="modeSelect" title="Mode pencatatan">
+        <select id="modeSelect" title="Mode transaksi">
           <option value="auto">Auto</option>
           <option value="expense">Pengeluaran (-)</option>
           <option value="income">Pemasukan (+)</option>
         </select>
-        <input id="cmdInput" type="text" placeholder="Contoh: gaji 4.5jt, dividen saham 300rb, nasi padang 18rb" required />
+        <select id="pocketSelect" title="Pos / kantong"></select>
+        <input id="cmdInput" type="text" placeholder="Contoh: gaji 4.5jt, dividen 250rb, nasi padang 18rb" required />
         <button type="submit">Catat</button>
+        <button type="button" class="secondary" id="btnSaveTemplate" title="Simpan sebagai pintasan">Simpan Pintasan</button>
       </form>
-      <div class="chips" id="samples"></div>
+      <div class="chips" id="templates"></div>
     </div>
 
     <div class="card stats">
-      <div class="stat"><div class="label">Saldo Saat Ini</div><div class="val" id="sumBalance">Rp0</div></div>
+      <div class="stat"><div class="label">Total Saldo Semua Pos</div><div class="val" id="sumBalance">Rp0</div></div>
       <div class="stat"><div class="label">Pemasukan (Bulan Ini)</div><div class="val pos" id="sumIncomeMonth">Rp0</div></div>
       <div class="stat"><div class="label">Pengeluaran (Bulan Ini)</div><div class="val neg" id="sumExpenseMonth">Rp0</div></div>
-      <div class="stat"><div class="label">Pengeluaran (Hari Ini)</div><div class="val neg" id="sumExpenseToday">Rp0</div></div>
+      <div class="stat"><div class="label">7 Hari Terakhir</div><div class="val neg" id="sumWeek">Rp0</div></div>
+      <div class="stat"><div class="label">Rata-rata / Hari (Bln Ini)</div><div class="val" id="sumAvgDay">Rp0</div></div>
+      <div class="stat"><div class="label">Vs Bulan Lalu</div><div class="val" id="sumVsPrev">0%</div></div>
     </div>
 
     <div class="card">
-      <div class="tx-meta" style="margin-bottom:8px;">Distribusi Pengeluaran (Bulan Ini)</div>
-      <div id="expenseChart"></div>
-      <div class="tx-meta" style="margin:14px 0 8px;">Sumber Pemasukan (Bulan Ini)</div>
-      <div id="incomeChart"></div>
+      <h2>Pos / Kantong & Saldo Awal</h2>
+      <div class="stats" id="pocketCards"></div>
+      <form id="openingForm" style="margin-top:12px;">
+        <select id="openPocket"></select>
+        <input id="openAmount" type="number" min="0" step="1000" placeholder="Saldo awal (Rp)" />
+        <button type="submit" class="secondary">Set Saldo Awal</button>
+      </form>
+      <form id="transferForm" style="margin-top:10px;">
+        <select id="tfFrom"></select>
+        <select id="tfTo"></select>
+        <input id="tfAmount" type="number" min="1" step="1000" placeholder="Nominal transfer (Rp)" required />
+        <input id="tfNote" type="text" placeholder="Catatan transfer (opsional)" />
+        <button type="submit" class="secondary">Transfer Pos</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Batas Kategori (Makanan & Minuman + Tambahan)</h2>
+      <div class="budget-grid">
+        <div class="field" style="margin-bottom:0;">
+          <label for="foodDailyLimit">Makan & Minum / Hari (Rp)</label>
+          <input id="foodDailyLimit" type="number" min="0" step="1000" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="foodMonthlyLimit">Makan & Minum / Bulan (Rp)</label>
+          <input id="foodMonthlyLimit" type="number" min="0" step="10000" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="transportMonthlyLimit">Transportasi / Bulan (Rp)</label>
+          <input id="transportMonthlyLimit" type="number" min="0" step="10000" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="shoppingMonthlyLimit">Belanja / Bulan (Rp)</label>
+          <input id="shoppingMonthlyLimit" type="number" min="0" step="10000" />
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button type="button" id="btnSaveLimits">Simpan Batas</button>
+        <span id="limitStatus" class="tx-meta"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pengeluaran Berulang / Tagihan Rutin</h2>
+      <form id="recForm">
+        <input id="recText" type="text" placeholder="Contoh: WiFi rumah" required />
+        <input id="recAmount" type="number" min="1" step="1000" placeholder="Nominal (Rp)" required />
+        <select id="recCategory"></select>
+        <select id="recPocket"></select>
+        <input id="recDay" type="number" min="1" max="31" placeholder="Tgl (1-31)" style="width:110px;" required />
+        <button type="submit" class="secondary">Tambah Rutin</button>
+      </form>
+      <div id="recList" class="tx-list" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card grid-2">
+      <div>
+        <div class="tx-meta" style="margin-bottom:8px;">Distribusi Pengeluaran (Bulan Ini)</div>
+        <div id="expenseChart"></div>
+      </div>
+      <div>
+        <div class="tx-meta" style="margin-bottom:8px;">Sumber Pemasukan (Bulan Ini)</div>
+        <div id="incomeChart"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -206,7 +298,9 @@
           <option value="ALL">Semua Tipe</option>
           <option value="expense">Pengeluaran</option>
           <option value="income">Pemasukan</option>
+          <option value="transfer">Transfer</option>
         </select>
+        <select id="pocketFilter"></select>
         <select id="catFilter"></select>
         <button type="button" class="secondary" id="btnExportJson">Ekspor JSON</button>
         <button type="button" class="secondary" id="btnExportCsv">Ekspor CSV</button>
@@ -227,7 +321,12 @@
           <select id="editType">
             <option value="income">Pemasukan (+)</option>
             <option value="expense">Pengeluaran (-)</option>
+            <option value="transfer">Transfer Pos</option>
           </select>
+        </div>
+        <div class="field">
+          <label for="editPocket">Pos / Kantong</label>
+          <select id="editPocket"></select>
         </div>
         <div class="field">
           <label for="editText">Catatan / Sumber</label>
@@ -259,25 +358,17 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "catatkilat_v3";
-    const LEGACY_KEY = "catatkilat_v2";
+    const STORAGE_KEY = "catatkilat_v4";
+    const LEGACY_V3 = "catatkilat_v3";
+    const LEGACY_V2 = "catatkilat_v2";
+    const LIMITS_KEY = "catatkilat_limits_v2";
+    const POCKETS = ["Kas Harian", "Dana Investasi", "Tabungan & Darurat"];
+    const FOOD_CAT = "Makanan & Minuman";
+    const TRANS_CAT = "Transportasi";
+    const SHOP_CAT = "Belanja & Kebutuhan";
 
-    const EXPENSE_CATS = [
-      "Makanan & Minuman",
-      "Transportasi",
-      "Tagihan & Pulsa",
-      "Belanja & Kebutuhan",
-      "Kesehatan",
-      "Hiburan",
-      "Lainnya"
-    ];
-    const INCOME_CATS = [
-      "Gaji & Upah",
-      "Investasi & Dividen",
-      "Bonus & Freelance",
-      "Penjualan / Usaha",
-      "Pemasukan Lain"
-    ];
+    const EXPENSE_CATS = [FOOD_CAT, TRANS_CAT, "Tagihan & Pulsa", SHOP_CAT, "Kesehatan", "Hiburan", "Lainnya"];
+    const INCOME_CATS = ["Gaji & Upah", "Investasi & Dividen", "Bonus & Freelance", "Penjualan / Usaha", "Pemasukan Lain"];
 
     const INCOME_RULES = [
       ["Gaji & Upah", /gaji|salary|upah|honor|thr/i],
@@ -285,18 +376,52 @@
       ["Bonus & Freelance", /bonus|komisi|freelance|proyek|lembur|cashback/i],
       ["Penjualan / Usaha", /jual|penjualan|omzet|order|toko|reseller/i]
     ];
-
     const EXPENSE_RULES = [
-      ["Makanan & Minuman", /kopi|nasi|makan|bakso|soto|ayam|minum|jajan|teh|sarapan|siang|malam|warteg|geprek|mi|mie/i],
-      ["Transportasi", /bensin|pertalite|pertamax|solar|gojek|grab|parkir|tol|kereta|bus|ojek|ongkir/i],
+      [FOOD_CAT, /kopi|nasi|makan|bakso|soto|ayam|minum|jajan|teh|sarapan|siang|malam|warteg|geprek|mi|mie/i],
+      [TRANS_CAT, /bensin|pertalite|pertamax|solar|gojek|grab|parkir|tol|kereta|bus|ojek|ongkir/i],
       ["Tagihan & Pulsa", /listrik|pln|air|pdam|wifi|kuota|pulsa|token|paket data|bpjs|kos|kontrakan/i],
-      ["Belanja & Kebutuhan", /sabun|shampo|indomaret|alfamart|belanja|rumah|laundry|tisu|detergen/i],
+      [SHOP_CAT, /sabun|shampo|indomaret|alfamart|belanja|rumah|laundry|tisu|detergen/i],
       ["Kesehatan", /apotek|obat|klinik|dokter|vitamin|masker/i],
       ["Hiburan", /bioskop|game|topup|nonton|spotify|netflix|tiket/i]
     ];
 
-    function loadInitial() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        try {
-          const parsed = JSON.
+    function safeJson(key, fallback) {
+      try {
+        const v = JSON.parse(localStorage.getItem(key) || "null");
+        return v ?? fallback;
+      } catch { return fallback; }
+    }
+
+    function loadState() {
+      const saved = safeJson(STORAGE_KEY, null);
+      if (saved && Array.isArray(saved.items)) {
+        return {
+          items: saved.items,
+          opening: Object.assign({ "Kas Harian": 0, "Dana Investasi": 0, "Tabungan & Darurat": 0 }, saved.opening || {}),
+          recurring: Array.isArray(saved.recurring) ? saved.recurring : [],
+          templates: Array.isArray(saved.templates) && saved.templates.length ? saved.templates : ["gaji 4.5jt", "dividen saham 250rb", "kopi susu 18rb", "bensin 20k"],
+          lastBackupAt: saved.lastBackupAt || null
+        };
+      }
+      const legacyItems = safeJson(LEGACY_V3, null) || safeJson(LEGACY_V2, []);
+      return {
+        items: (Array.isArray(legacyItems) ? legacyItems : []).map(i => ({ ...i, type: i.type === "income" ? "income" : "expense", pocket: i.pocket || "Kas Harian" })),
+        opening: { "Kas Harian": 0, "Dana Investasi": 0, "Tabungan & Darurat": 0 },
+        recurring: [],
+        templates: ["gaji 4.5jt", "dividen saham 250rb", "kopi susu 18rb", "bensin 20k"],
+        lastBackupAt: null
+      };
+    }
+
+    let state = loadState();
+    let limits = Object.assign({ foodDaily: 0, foodMonthly: 0, transportMonthly: 0, shoppingMonthly: 0 }, safeJson(LIMITS_KEY, {}));
+    let lastDeleted = null;
+    let editingId = null;
+    let toastTimer = null;
+
+    const fmtRp = (n) => (Number(n || 0) < 0 ? "-" : "") + "Rp" + Math.abs(Number(n || 0)).toLocaleString("id-ID");
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const monthStr = () => new Date().toISOString().slice(0, 7);
+    const prevMonthStr = () => {
+      const d = new Date();
+      d.setDate
